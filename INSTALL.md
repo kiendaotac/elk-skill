@@ -135,3 +135,51 @@ rm -rf ~/.config/elk-logs                    # xoá credential nếu không dùn
 | Kết quả `0` dù chắc chắn có log | Sai index. Chạy `views <tên-service>` để tìm index, rồi dùng `--index`. Một số pattern có thể rỗng hoặc không có quyền đọc |
 | `_cat/indices` không dùng được | Tài khoản không có quyền `monitor`. Dùng `views` để tìm index |
 | Claude không nhận skill | Mở session mới. Kiểm tra `~/.claude/skills/elk-logs/SKILL.md` có tồn tại, và symlink không bị hỏng (`ls -la ~/.claude/skills/`) |
+
+---
+
+# Hướng dẫn cài đặt skill `sonar-issues`
+
+Skill cho Claude Code đọc issue, rule, security hotspot và quality gate trên SonarQube (Web API, chỉ GET). Yêu cầu giống `elk-logs`: `git`, `curl`, `jq`.
+
+## 1. Cài skill
+
+```bash
+ln -s ~/work/appotapay-claude-skills/skills/sonar-issues ~/.claude/skills/sonar-issues
+chmod +x ~/work/appotapay-claude-skills/skills/sonar-issues/sonar-issues.sh
+```
+
+## 2. Tạo token và file credential
+
+Vào SonarQube → avatar → **My Account → Security → Generate Token**, chọn loại **User Token**.
+
+```bash
+cd ~/work/appotapay-claude-skills/skills/sonar-issues
+cp .env.example .env && chmod 600 .env
+open -e .env      # điền SONAR_URL và SONAR_TOKEN
+```
+
+File `.env` nằm cạnh script và đã bị `.gitignore` chặn. Thứ tự tìm config: `SONAR_ISSUES_CONF` → `.env` cạnh script → `~/.config/sonar-issues/env`.
+
+Project key mặc định là tên git repo đang đứng. Nếu key trên Sonar khác tên repo, dùng `--project <key>` (tra bằng `projects <tên>`), hoặc đặt `SONAR_PROJECT` trong env.
+
+## 3. Kiểm tra
+
+```bash
+S=~/.claude/skills/sonar-issues/sonar-issues.sh
+$S version              # in version server và "auth valid=true"
+$S projects <tên>       # tìm project key
+$S gate --project <key>
+```
+
+Rồi mở session Claude mới trong repo và hỏi: *"lấy issue sonar severity MAJOR trở lên của repo này rồi fix"*.
+
+## 4. Lỗi thường gặp
+
+| Lỗi | Nguyên nhân và cách xử lý |
+|---|---|
+| `Missing SONAR_URL` / `Missing SONAR_TOKEN` | File `skills/sonar-issues/.env` chưa có hoặc còn trống |
+| `auth valid=false` hoặc `401` | Token sai/hết hạn, tạo token mới |
+| `403` / `Insufficient privileges` | Tài khoản không có quyền Browse project đó |
+| `Component key ... not found` | Sai project key, chạy `projects <tên>` rồi dùng `--project` |
+| `No project` | Không đứng trong git repo và chưa có `--project` / `SONAR_PROJECT` |

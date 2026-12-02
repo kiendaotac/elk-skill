@@ -5,6 +5,7 @@ Claude Code skills dùng nội bộ (chỉ đọc).
 | Skill | Dùng để |
 |---|---|
 | `elk-logs` | Query log prod/dev trên Kibana (ELK) |
+| `sonar-issues` | Đọc issue / rule / hotspot / quality gate trên SonarQube để fix code |
 
 Sentry: dùng connector Sentry của Claude, không cần skill.
 
